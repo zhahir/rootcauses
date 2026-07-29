@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sudut Edukasi Eps.1 — Root Cause Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy-deep:#0a0d30;
+    --navy:#1a1f66;
+    --navy-soft:#2a3080;
+    --red:#b3122a;
+    --red-glow:#d81e3f;
+    --bone:#e8ddc7;
+    --ice:#eef1f8;
+    --steel:#8b93c4;
+    --line:rgba(238,241,248,0.14);
+    --font-display:'Bricolage Grotesque', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+    --font-body:'Inter', sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--navy-deep);
+    color:var(--ice);
+    font-family:var(--font-body);
+    line-height:1.6;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--red);color:var(--ice);}
+  a{color:inherit;}
+  :focus-visible{outline:2px solid var(--bone);outline-offset:3px;}
+
+  /* blueprint grid backdrop */
+  .grid-bg{
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size:48px 48px;
+    mask-image:radial-gradient(ellipse 80% 60% at 50% 20%, black, transparent 90%);
+    opacity:0.5;
+    animation:gridDrift 40s linear infinite;
+  }
+  @keyframes gridDrift{
+    0%{background-position:0 0, 0 0;}
+    100%{background-position:48px 96px, 96px 48px;}
+  }
+
+  /* top progress bar */
+  .progress{
+    position:fixed;top:0;left:0;height:3px;background:var(--red);
+    z-index:100;width:0%;transition:width 0.1s linear;
+  }
+
+  nav{
+    position:fixed;top:0;left:0;right:0;z-index:90;
+    display:flex;justify-content:space-between;align-items:center;
+    padding:22px 6vw;
+    font-family:var(--font-mono);font-size:12px;letter-spacing:0.08em;
+    color:var(--steel);
+    backdrop-filter:blur(6px);
+  }
+  nav .brand{color:var(--ice);font-weight:600;}
+  nav .brand span{color:var(--red);}
+
+  section{
+    position:relative;z-index:1;
+    padding:min(18vh,140px) 6vw;
+    max-width:1100px;
+    margin:0 auto;
+  }
+
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:12px;letter-spacing:0.18em;text-transform:uppercase;
+    color:var(--red);
+    display:flex;align-items:center;gap:10px;margin-bottom:22px;
+  }
+  .eyebrow::before{content:'';width:28px;height:1px;background:var(--red);}
+
+  h1,h2,h3{font-family:var(--font-display);font-weight:700;letter-spacing:-0.01em;}
+
+  /* HERO */
+  .hero{
+    min-height:100svh;display:flex;flex-direction:column;justify-content:center;
+    padding-top:120px;
+  }
+  .hero h1{
+    font-size:clamp(2.4rem, 7vw, 5.4rem);
+    line-height:1.02;
+    max-width:14ch;
+  }
+  .hero h1 .line{display:block;overflow:hidden;}
+  .hero h1 .line span{
+    display:inline-block;
+    transform:translateY(110%);
+    animation:riseUp 0.9s cubic-bezier(.19,1,.22,1) forwards;
+  }
+  .hero h1 .line:nth-child(1) span{animation-delay:0.05s;}
+  .hero h1 .line:nth-child(2) span{animation-delay:0.18s;color:var(--red);}
+  .hero h1 .line:nth-child(3) span{animation-delay:0.31s;}
+  @keyframes riseUp{to{transform:translateY(0);}}
+
+  .hero p{
+    margin-top:28px;max-width:44ch;color:var(--steel);font-size:1.05rem;
+    opacity:0;animation:fadeIn 0.8s ease forwards;animation-delay:0.6s;
+  }
+  @keyframes fadeIn{to{opacity:1;}}
+
+  .scroll-cue{
+    margin-top:60px;font-family:var(--font-mono);font-size:12px;color:var(--steel);
+    display:flex;align-items:center;gap:12px;opacity:0;animation:fadeIn 0.8s ease forwards;animation-delay:1s;
+  }
+  .scroll-cue .dot{
+    width:6px;height:6px;border-radius:50%;background:var(--red);
+    animation:pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.8);opacity:0.4;}}
+
+  /* reveal-on-scroll utility */
+  .reveal{opacity:0;transform:translateY(28px);transition:opacity 0.8s ease, transform 0.8s ease;}
+  .reveal.visible{opacity:1;transform:translateY(0);}
+
+  /* QUALITY GAUGE SECTION */
+  .quality{display:grid;grid-template-columns:1.1fr 0.9fr;gap:60px;align-items:center;}
+  .quality-text h2{font-size:clamp(1.8rem,4vw,2.6rem);margin-bottom:20px;}
+  .quality-text p{color:var(--steel);max-width:48ch;}
+  .quality-text p + p{margin-top:14px;}
+  .quality-text strong{color:var(--ice);font-weight:600;}
+
+  .gauge-wrap{display:flex;flex-direction:column;align-items:center;}
+  .gauge{width:min(320px,90%);}
+  .gauge-label{
+    font-family:var(--font-mono);font-size:12px;color:var(--steel);
+    margin-top:18px;text-align:center;letter-spacing:0.04em;
+  }
+  .gauge-label b{color:var(--red);}
+
+  /* PROCESS PIPELINE */
+  .process h2{font-size:clamp(1.8rem,4vw,2.6rem);margin-bottom:10px;}
+  .process > p{color:var(--steel);max-width:52ch;margin-bottom:60px;}
+  .pipeline{
+    display:flex;flex-wrap:wrap;gap:0;position:relative;
+  }
+  .pipe-step{
+    flex:1 1 160px;min-width:150px;padding:22px 18px;
+    border:1px solid var(--line);border-left:none;
+    position:relative;
+    opacity:0;transform:translateY(16px);
+    transition:opacity 0.6s ease, transform 0.6s ease;
+    transition-delay:calc(var(--i) * 0.15s + 0.1s);
+  }
+  .process.visible .pipe-step{opacity:1;transform:translateY(0);}
+  .pipe-step:first-child{border-left:1px solid var(--line);}
+  .pipe-step::after{
+    content:'';position:absolute;bottom:-1px;left:0;height:2px;width:0;
+    background:var(--red);transition:width 0.5s ease;
+    transition-delay:calc(var(--i) * 0.15s + 0.5s);
+  }
+  .process.visible .pipe-step::after{width:100%;}
+  .pipe-step .num{
+    font-family:var(--font-mono);font-size:11px;color:var(--red);
+    display:block;margin-bottom:10px;
+  }
+  .pipe-step h3{font-size:1.05rem;margin-bottom:8px;}
+  .pipe-step p{font-size:0.88rem;color:var(--steel);}
+  .pipe-step.locked{background:rgba(238,241,248,0.03);}
+
+  .monitor-row{
+    display:flex;gap:14px;margin-top:40px;flex-wrap:wrap;
+  }
+  .monitor-chip{
+    font-family:var(--font-mono);font-size:11.5px;color:var(--steel);
+    border:1px solid var(--line);padding:8px 14px;border-radius:100px;
+  }
+  .pipeline-track{
+    height:3px;background:var(--line);margin-top:2px;position:relative;
+    overflow:hidden;border-radius:2px;
+  }
+  .pipeline-track::after{
+    content:'';position:absolute;top:0;left:-30%;width:30%;height:100%;
+    background:linear-gradient(90deg, transparent, var(--red-glow), transparent);
+    animation-play-state:paused;
+  }
+  .process.visible .pipeline-track::after{
+    animation:trackSweep 2.8s ease-in-out 1.2s infinite;
+    animation-play-state:running;
+  }
+  @keyframes trackSweep{
+    0%{left:-30%;}
+    100%{left:100%;}
+  }
+
+  /* INSIGHT QUOTE */
+  .insight{
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+    position:relative;overflow:hidden;
+  }
+  .insight::before{
+    content:'\201C';position:absolute;top:-40px;left:calc(6vw - 20px);
+    font-family:var(--font-display);font-size:220px;color:var(--navy-soft);
+    opacity:0;transform:scale(0.8);line-height:1;z-index:0;
+    transition:opacity 1.2s ease, transform 1.2s cubic-bezier(.16,1,.3,1);
+  }
+  .insight.visible::before{opacity:0.55;transform:scale(1);}
+  .insight blockquote{position:relative;z-index:1;}
+  .insight blockquote{
+    font-family:var(--font-display);font-weight:600;
+    font-size:clamp(1.5rem,4vw,2.4rem);line-height:1.35;
+    max-width:22ch;
+  }
+  .insight blockquote em{
+    font-style:normal;color:var(--red);position:relative;
+  }
+  .insight blockquote em::after{
+    content:'';position:absolute;left:0;bottom:-4px;height:2px;width:0;
+    background:var(--red);transition:width 1s cubic-bezier(.19,1,.22,1);
+    transition-delay:0.4s;
+  }
+  .insight.visible blockquote em::after{width:100%;}
+  .insight cite{
+    display:block;margin-top:24px;font-style:normal;
+    font-family:var(--font-mono);font-size:12px;color:var(--steel);
+  }
+
+  /* METHODS */
+  .methods h2{font-size:clamp(1.8rem,4vw,2.6rem);margin-bottom:10px;}
+  .methods > p{color:var(--steel);max-width:52ch;margin-bottom:50px;}
+
+  .method-block{margin-bottom:80px;}
+  .method-block .m-eyebrow{
+    font-family:var(--font-mono);font-size:11px;color:var(--red);
+    letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px;
+  }
+  .method-block h3{font-size:1.5rem;margin-bottom:8px;}
+  .method-block > p.desc{color:var(--steel);font-size:0.92rem;max-width:64ch;margin-bottom:36px;}
+  .method-block .note{
+    font-family:var(--font-mono);font-size:11px;color:var(--steel);opacity:0.7;margin-top:18px;
+  }
+
+  /* 5 WHY drill-down chain */
+  .why-chain{position:relative;padding-left:0;}
+  .why-chain::before{
+    content:'';position:absolute;left:27px;top:28px;bottom:28px;width:2px;
+    background:var(--line);
+  }
+  .why-chain::after{
+    content:'';position:absolute;left:27px;top:28px;width:2px;height:0;
+    background:linear-gradient(var(--red), var(--red-glow));
+    transition:height 2.2s cubic-bezier(.16,1,.3,1);
+  }
+  .why-chain.visible::after{height:calc(100% - 56px);}
+  .why-node{
+    display:flex;gap:24px;align-items:flex-start;margin-bottom:38px;
+    opacity:0;transform:translateY(26px) scale(0.97);filter:blur(4px);
+    transition:opacity 0.9s cubic-bezier(.16,1,.3,1), transform 0.9s cubic-bezier(.16,1,.3,1), filter 0.9s ease;
+    transition-delay:calc(var(--i) * 0.28s + 0.1s);
+  }
+  .why-chain.visible .why-node{opacity:1;transform:translateY(0) scale(1);filter:blur(0px);}
+  .why-num-wrap{position:relative;flex:0 0 56px;width:56px;height:56px;}
+  .why-ring{position:absolute;inset:0;transform:rotate(-90deg);}
+  .ring-bg{fill:none;stroke:var(--line);stroke-width:3;}
+  .ring-fg{
+    fill:none;stroke:var(--steel);stroke-width:3;stroke-linecap:round;
+    stroke-dasharray:151;stroke-dashoffset:151;
+    transition:stroke-dashoffset 1.1s cubic-bezier(.65,0,.35,1);
+    transition-delay:calc(var(--i) * 0.28s + 0.25s);
+  }
+  .why-chain.visible .ring-fg{stroke-dashoffset:0;}
+  .why-node.root .ring-fg{stroke:var(--red);}
+  .why-num{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-family:var(--font-mono);font-weight:600;font-size:16px;color:var(--ice);
+    opacity:0;transform:scale(0.4);
+    transition:opacity 0.5s ease, transform 0.6s cubic-bezier(.34,1.56,.64,1);
+    transition-delay:calc(var(--i) * 0.28s + 1.15s);
+  }
+  .why-chain.visible .why-num{opacity:1;transform:scale(1);}
+  .why-box{
+    flex:1;background:rgba(238,241,248,0.03);border:1px solid var(--line);
+    padding:14px 20px;border-radius:6px;margin-top:6px;
+    transition:border-color 0.3s ease, background 0.3s ease;
+  }
+  .why-node:hover .why-box{border-color:var(--steel);background:rgba(238,241,248,0.06);}
+  .why-q{font-size:0.98rem;}
+  .why-node.root .why-box{border-color:var(--red);background:rgba(179,18,42,0.1);}
+  .why-node.root:hover .why-box{border-color:var(--red-glow);}
+  .why-tag{
+    display:block;margin-top:6px;font-family:var(--font-mono);font-size:11px;color:var(--red);
+  }
+
+  /* FISHBONE */
+  .fishbone-svg{width:100%;height:auto;display:block;}
+  .fb-line{
+    stroke:var(--ice);stroke-width:2;fill:none;
+    stroke-dasharray:900;stroke-dashoffset:900;
+    transition:stroke-dashoffset 0.9s cubic-bezier(.16,1,.3,1), stroke 0.3s ease, stroke-width 0.3s ease;
+  }
+  .fb-line.problem{stroke:var(--red);}
+  .fishbone-block.visible .fb-line{stroke-dashoffset:0;}
+  .fb-label{
+    font-family:var(--font-mono);font-size:13px;fill:var(--steel);
+    opacity:0;transform:translateY(4px);
+    transition:opacity 0.7s ease, fill 0.3s ease, transform 0.7s ease;
+  }
+  .fishbone-block.visible .fb-label{opacity:1;transform:translateY(0);transition-delay:1.15s;}
+  .fb-problem-box{fill:var(--navy);stroke:var(--red);stroke-width:2;}
+  .fishbone-block.visible .fb-problem-box{animation:boxGlow 2.6s ease-in-out 1.5s infinite;}
+  @keyframes boxGlow{
+    0%,100%{filter:drop-shadow(0 0 0px rgba(216,30,63,0));}
+    50%{filter:drop-shadow(0 0 9px rgba(216,30,63,0.55));}
+  }
+  .fb-problem-text{font-family:var(--font-display);font-weight:700;font-size:15px;fill:var(--red);opacity:0;transition:opacity 0.6s ease;}
+  .fishbone-block.visible .fb-problem-text{opacity:1;transition-delay:1.3s;}
+  .fb-branch{cursor:pointer;}
+  .fb-branch:hover .fb-line{stroke:var(--red);stroke-width:3;}
+  .fb-branch:hover .fb-label{fill:var(--red);}
+  .fb-spark{
+    fill:var(--red-glow);opacity:0;
+    offset-path:path('M 60 180 L 720 180');
+    offset-distance:0%;
+  }
+  .fishbone-block.visible .fb-spark{
+    animation:sparkTravel 3s cubic-bezier(.45,0,.55,1) 1.6s infinite;
+  }
+  @keyframes sparkTravel{
+    0%{offset-distance:0%;opacity:0;}
+    8%{opacity:1;}
+    88%{opacity:1;}
+    100%{offset-distance:100%;opacity:0;}
+  }
+
+  .fishbone-block{
+    border:1px solid var(--line);border-radius:4px;padding:30px 20px 10px;
+  }
+
+  /* CTA */
+  .cta{text-align:center;padding-top:min(16vh,120px);padding-bottom:min(16vh,120px);}
+  .cta h2{font-size:clamp(1.9rem,5vw,3.2rem);max-width:16ch;margin:0 auto 20px;}
+  .cta p{color:var(--steel);max-width:44ch;margin:0 auto 34px;}
+  .cta-btn{
+    display:inline-flex;align-items:center;gap:10px;
+    background:var(--red);color:var(--ice);
+    padding:16px 30px;border-radius:100px;
+    font-family:var(--font-mono);font-size:13px;letter-spacing:0.04em;
+    text-decoration:none;font-weight:600;
+    transition:transform 0.25s ease, box-shadow 0.25s ease;
+    box-shadow:0 0 0 rgba(179,18,42,0);
+  }
+  .cta-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(179,18,42,0.35);}
+
+  footer{
+    border-top:1px solid var(--line);
+    padding:30px 6vw;display:flex;justify-content:space-between;align-items:center;
+    font-family:var(--font-mono);font-size:11px;color:var(--steel);
+    position:relative;z-index:1;flex-wrap:wrap;gap:10px;
+  }
+  footer .brand{color:var(--ice);}
+  footer .brand span{color:var(--red);}
+
+  @media (max-width:720px){
+    .quality{grid-template-columns:1fr;}
+    .method-cards{grid-template-columns:1fr;}
+    .pipe-step{border-left:1px solid var(--line)!important;flex:1 1 100%;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001s !important;transition-duration:0.001s !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+<div class="progress" id="progress"></div>
+
+<nav>
+  <div class="brand">CANDI<span>·</span>ACADEMY</div>
+  <div>SUDUT EDUKASI — EPS. 01</div>
+</nav>
+
+<section class="hero">
+  <div class="eyebrow">Podcast · Root Cause Analysis</div>
+  <h1>
+    <span class="line"><span>Ngerti Akar</span></span>
+    <span class="line"><span>Masalah,</span></span>
+    <span class="line"><span>Baru Bisa Benerin.</span></span>
+  </h1>
+  <p>Rangkuman edukatif dari obrolan Sudut Edukasi episode pertama, soal kenapa kualitas itu gak pernah benar-benar "selesai", dan gimana cara sistematis buat nemuin akar masalah di lapangan.</p>
+  <div class="scroll-cue"><span class="dot"></span> scroll buat mulai eksplor</div>
+</section>
+
+<section class="quality reveal">
+  <div class="quality-text">
+    <div class="eyebrow">Bagian 01</div>
+    <h2>Kualitas Itu Emang Gak Ada Ujungnya</h2>
+    <p>Kuncinya, kualitas itu soal <strong>degree of excellence</strong> — tingkat kesempurnaan. Makanya rasanya "kurang terus", bukan karena hasil kerja jelek, tapi karena kita terus ngejar versi yang lebih baik.</p>
+    <p>Buat sampai ke sana, ada banyak tools yang perlu dipelajari. Kedengerannya berat, tapi kalau dipelajari bertahap dan fokus per tahap, semuanya bisa dikuasai kok.</p>
+  </div>
+  <div class="gauge-wrap">
+    <svg class="gauge" viewBox="0 0 240 160">
+      <path d="M 20 140 A 100 100 0 0 1 220 140" fill="none" stroke="var(--line)" stroke-width="10"/>
+      <path d="M 20 140 A 100 100 0 0 1 220 140" fill="none" stroke="var(--red)" stroke-width="10"
+            stroke-dasharray="314" stroke-dashoffset="314" id="gaugeArc"/>
+      <line x1="120" y1="140" x2="120" y2="140" stroke="var(--ice)" stroke-width="4" stroke-linecap="round" id="gaugeNeedle"/>
+      <circle cx="120" cy="140" r="7" fill="var(--ice)"/>
+    </svg>
+    <div class="gauge-label">target selalu naik <b>&nbsp;— gak pernah "penuh"</b></div>
+  </div>
+</section>
+
+<section class="process reveal">
+  <div class="eyebrow">Bagian 02</div>
+  <h2>Alur Sebelum Bicara "Improvement"</h2>
+  <p>Ada urutan yang perlu dilewatin dulu sebelum sebuah tim boleh mikirin peningkatan. Lompat tahap = improvement yang gampang goyah.</p>
+  <div class="pipeline">
+    <div class="pipe-step" style="--i:0"><span class="num">01</span><h3>Efektif</h3><p>Solusi terbukti jalan di kondisi nyata.</p></div>
+    <div class="pipe-step" style="--i:1"><span class="num">02</span><h3>Terverifikasi</h3><p>Dicek ulang, bukan asumsi sepihak.</p></div>
+    <div class="pipe-step" style="--i:2"><span class="num">03</span><h3>Standarisasi</h3><p>Dikunci jadi standar kerja baru.</p></div>
+    <div class="pipe-step locked" style="--i:3"><span class="num">04</span><h3>Improvement</h3><p>Baru di titik ini, target boleh dinaikkan.</p></div>
+  </div>
+  <div class="pipeline-track"></div>
+  <div class="monitor-row">
+    <span class="monitor-chip">pantau 1 bulan</span>
+    <span class="monitor-chip">pantau 2 bulan</span>
+    <span class="monitor-chip">pantau 3 bulan</span>
+    <span class="monitor-chip">pantau 1 tahun</span>
+  </div>
+</section>
+
+<section class="insight reveal">
+  <blockquote>
+    "Karyawan yang bilang <em>gak pernah ada masalah</em> selama bertahun-tahun kerja — justru dia itu masalahnya."
+  </blockquote>
+  <cite>— artinya dia gak pernah lihat kondisi lapangan, gak pernah cek data, gak paham situasi sebenarnya.</cite>
+</section>
+
+<section class="methods reveal">
+  <div class="eyebrow">Bagian 03</div>
+  <h2>Metode-Metode buat Nemuin Akar Masalah</h2>
+  <p>Dua metode RCA yang dibahas di episode ini: 5 Why dan fishbone diagram. Fishbone dijelasin paling dalam.</p>
+
+  <div class="method-block">
+    <div class="m-eyebrow">Metode 01</div>
+    <h3>5 Why — Drill Down ke Akar Masalah</h3>
+    <p class="desc">Caranya nanya "kenapa" berulang kali sampai berhenti di jawaban yang benar-benar akar, bukan cuma gejala di permukaan. Contoh alurnya kira-kira begini:</p>
+
+    <div class="why-chain" id="whyChain">
+      <div class="why-node" style="--i:0">
+        <div class="why-num-wrap">
+          <svg class="why-ring" viewBox="0 0 56 56"><circle class="ring-bg" cx="28" cy="28" r="24"/><circle class="ring-fg" cx="28" cy="28" r="24"/></svg>
+          <span class="why-num">1</span>
+        </div>
+        <div class="why-box"><span class="why-q">Kenapa target produksi meleset?</span></div>
+      </div>
+      <div class="why-node" style="--i:1">
+        <div class="why-num-wrap">
+          <svg class="why-ring" viewBox="0 0 56 56"><circle class="ring-bg" cx="28" cy="28" r="24"/><circle class="ring-fg" cx="28" cy="28" r="24"/></svg>
+          <span class="why-num">2</span>
+        </div>
+        <div class="why-box"><span class="why-q">Kenapa mesin sering berhenti mendadak?</span></div>
+      </div>
+      <div class="why-node" style="--i:2">
+        <div class="why-num-wrap">
+          <svg class="why-ring" viewBox="0 0 56 56"><circle class="ring-bg" cx="28" cy="28" r="24"/><circle class="ring-fg" cx="28" cy="28" r="24"/></svg>
+          <span class="why-num">3</span>
+        </div>
+        <div class="why-box"><span class="why-q">Kenapa komponennya cepat aus?</span></div>
+      </div>
+      <div class="why-node" style="--i:3">
+        <div class="why-num-wrap">
+          <svg class="why-ring" viewBox="0 0 56 56"><circle class="ring-bg" cx="28" cy="28" r="24"/><circle class="ring-fg" cx="28" cy="28" r="24"/></svg>
+          <span class="why-num">4</span>
+        </div>
+        <div class="why-box"><span class="why-q">Kenapa gak ada yang cek kondisinya secara rutin?</span></div>
+      </div>
+      <div class="why-node root" style="--i:4">
+        <div class="why-num-wrap">
+          <svg class="why-ring" viewBox="0 0 56 56"><circle class="ring-bg" cx="28" cy="28" r="24"/><circle class="ring-fg" cx="28" cy="28" r="24"/></svg>
+          <span class="why-num">5</span>
+        </div>
+        <div class="why-box">
+          <span class="why-q">Kenapa gak ada jadwal preventive maintenance?</span>
+          <span class="why-tag">← ini baru akar masalahnya, bukan sekadar gejala</span>
+        </div>
+      </div>
+    </div>
+    <p class="note">*contoh ilustrasi buat gambarin cara kerja metodenya, bukan kasus spesifik dari podcast.</p>
+  </div>
+
+  <div class="method-block">
+    <div class="m-eyebrow">Metode 02</div>
+    <h3>Fishbone Diagram</h3>
+    <p class="desc"><em>Fish</em> = ikan, <em>bone</em> = tulang — diagram tulang ikan. Cabang-cabangnya memetakan potensi penyebab masalah, dikelompokkan pakai konsep 4M. Arahkan kursor ke tiap cabang buat lihat kategorinya.</p>
+
+    <div class="fishbone-block" id="fishboneBlock">
+      <svg class="fishbone-svg" viewBox="0 0 900 360" xmlns="http://www.w3.org/2000/svg">
+        <!-- spine -->
+        <path class="fb-line" id="fbSpine" d="M 60 180 L 720 180" style="transition-delay:0s"/>
+        <!-- tail -->
+        <path class="fb-line" d="M 60 180 L 20 150" style="transition-delay:0.12s"/>
+        <path class="fb-line" d="M 60 180 L 20 210" style="transition-delay:0.12s"/>
+        <!-- top-left bone: MAN -->
+        <g class="fb-branch">
+          <path class="fb-line" d="M 260 180 L 170 90" style="transition-delay:0.45s"/>
+          <text class="fb-label" x="150" y="78">MAN</text>
+        </g>
+        <!-- top-right bone: METHOD -->
+        <g class="fb-branch">
+          <path class="fb-line" d="M 480 180 L 390 90" style="transition-delay:0.62s"/>
+          <text class="fb-label" x="370" y="78">METHOD</text>
+        </g>
+        <!-- bottom-left bone: MATERIAL -->
+        <g class="fb-branch">
+          <path class="fb-line" d="M 260 180 L 170 270" style="transition-delay:0.79s"/>
+          <text class="fb-label" x="140" y="292">MATERIAL</text>
+        </g>
+        <!-- bottom-right bone: MACHINE -->
+        <g class="fb-branch">
+          <path class="fb-line" d="M 480 180 L 390 270" style="transition-delay:0.96s"/>
+          <text class="fb-label" x="365" y="292">MACHINE</text>
+        </g>
+        <!-- head / arrow to problem -->
+        <path class="fb-line problem" d="M 720 180 L 690 165" style="transition-delay:1.2s"/>
+        <path class="fb-line problem" d="M 720 180 L 690 195" style="transition-delay:1.2s"/>
+        <rect class="fb-problem-box" x="730" y="145" width="150" height="70" rx="6"/>
+        <text class="fb-problem-text" x="805" y="185" text-anchor="middle">MASALAH</text>
+        <!-- traveling spark along the spine -->
+        <circle class="fb-spark" r="4.5"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section class="cta reveal">
+  <div class="eyebrow" style="justify-content:center;">Mau Lebih Dalam?</div>
+  <h2>Pendalaman Fishbone &amp; Metode RCA Lainnya Ada di Training Candi Academy</h2>
+  <p>Sobat Candi bisa hubungi Mbak Lia buat info lengkap soal jadwal dan materi training-nya.</p>
+  <a href="#" class="cta-btn">Hubungi Mbak Lia →</a>
+</section>
+
+<footer>
+  <div class="brand">CANDI<span>·</span>ACADEMY</div>
+  <div>SUDUT EDUKASI · EPISODE 01 · ROOT CAUSE ANALYSIS</div>
+</footer>
+
+<script>
+  // scroll progress bar
+  const progress = document.getElementById('progress');
+  window.addEventListener('scroll', () => {
+    const h = document.documentElement;
+    const scrolled = (h.scrollTop) / (h.scrollHeight - h.clientHeight) * 100;
+    progress.style.width = scrolled + '%';
+  });
+
+  // reveal on scroll
+  const revealEls = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if(e.isIntersecting){ e.target.classList.add('visible'); }
+    });
+  }, {threshold:0.15});
+  revealEls.forEach(el => io.observe(el));
+
+  // fishbone diagram draw-on-scroll
+  const fbBlock = document.getElementById('fishboneBlock');
+  const fbIo = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if(e.isIntersecting){ fbBlock.classList.add('visible'); }
+    });
+  }, {threshold:0.3});
+  fbIo.observe(fbBlock);
+
+  // 5 why chain draw-on-scroll
+  const whyChain = document.getElementById('whyChain');
+  const whyIo = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if(e.isIntersecting){ whyChain.classList.add('visible'); }
+    });
+  }, {threshold:0.25});
+  whyIo.observe(whyChain);
+
+  // gauge needle sweep + reset loop ("kurang terus")
+  const needle = document.getElementById('gaugeNeedle');
+  const arc = document.getElementById('gaugeArc');
+  let angle = 0;
+  function animateGauge(){
+    angle += 0.6;
+    if(angle > 170){ angle = 0; }
+    const rad = (180 - angle) * Math.PI / 180;
+    const x = 120 + 85 * Math.cos(rad);
+    const y = 140 - 85 * Math.sin(rad);
+    needle.setAttribute('x2', x);
+    needle.setAttribute('y2', y);
+    arc.setAttribute('stroke-dashoffset', 314 - (angle/180)*314);
+    requestAnimationFrame(animateGauge);
+  }
+  animateGauge();
+</script>
+
+</body>
+</html>
